@@ -2425,16 +2425,58 @@
         showToast(`🌿 Planted ${name} in Slot ${targetSlot + 1} of My Garden!`);
       }
 
-      document.getElementById('auth-demo-form')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        loginDemo('student');
-      });
-      document.getElementById('auth-forgot-btn')?.addEventListener('click', () => {
-        const msg = document.getElementById('auth-forgot-msg');
-        if (!msg) return;
-        msg.textContent = 'Password recovery requires a live Firebase project. In this local preview, use Student Demo or Moderator Demo above.';
-        msg.classList.remove('hidden');
-      });
+		const authForm = document.getElementById('auth-demo-form');
+		const authEmail = document.getElementById('auth-email');
+		const authPassword = document.getElementById('auth-password');
+		const authSignupBtn = document.getElementById('auth-signup-btn');
+		const authForgotBtn = document.getElementById('auth-forgot-btn');
+		const authMsg = document.getElementById('auth-forgot-msg');
+
+		function showAuthMsg(text) {
+		  if (!authMsg) return;
+		  authMsg.textContent = text;
+		  authMsg.classList.remove('hidden');
+		}
+
+		authForm?.addEventListener('submit', async (e) => {
+		  e.preventDefault();
+		  const cloud = window.MindGardenCloud;
+		  if (!cloud) return showAuthMsg('Cloud is still connecting. Please try again.');
+		  try {
+			await cloud.signIn(authEmail.value.trim(), authPassword.value);
+			showAuthMsg('Signed in successfully!');
+		  } catch (err) {
+			showAuthMsg(err.message || 'Sign in failed.');
+		  }
+		});
+
+		authSignupBtn?.addEventListener('click', async () => {
+		  const cloud = window.MindGardenCloud;
+		  if (!cloud) return showAuthMsg('Cloud is still connecting. Please try again.');
+		  const email = authEmail.value.trim();
+		  const password = authPassword.value;
+		  if (!email || !password) return showAuthMsg('Please enter your email and password.');
+		  try {
+			await cloud.signUp(email, password);
+			showAuthMsg('Account created! Welcome to Mind Garden.');
+		  } catch (err) {
+			showAuthMsg(err.message || 'Sign up failed.');
+		  }
+		});
+
+		authForgotBtn?.addEventListener('click', async () => {
+		  const cloud = window.MindGardenCloud;
+		  if (!cloud) return showAuthMsg('Cloud is still connecting. Please try again.');
+		  const email = authEmail.value.trim();
+		  if (!email) return showAuthMsg('Enter your email first to reset your password.');
+		  try {
+			await cloud.resetPassword(email);
+			showAuthMsg('Password reset email sent. Please check your inbox.');
+		  } catch (err) {
+			showAuthMsg(err.message || 'Could not send reset email.');
+		  }
+		});
+
 
       /* -------------------------------------------------------
          8. INTERACTIVE HERO CONSERVATORY & HOME REST MODE
