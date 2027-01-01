@@ -3495,16 +3495,10 @@
       return snap.exists() ? snap.data() : null;
     }
   };
-      async loadSanctuaryState(uid) {
-      const snap = await getDoc(doc(db, "users", uid, "sanctuary", "state"));
-      return snap.exists() ? snap.data() : null;
-    }
-  };
 
   window.dispatchEvent(new Event("mindgarden:cloud-ready"));
 </script>
 
-</script>
 
 </body>
 </html>
