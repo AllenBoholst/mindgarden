@@ -3444,5 +3444,67 @@
       renderRoute(false);
     })();
   </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+  import {
+    getAuth,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    sendPasswordResetEmail,
+    signOut,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    setDoc,
+    getDoc,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC_jr2-lqthLFIjNSWj6qd5LZCGEAhgU9Q",
+    authDomain: "mind-garden-87322.firebaseapp.com",
+    projectId: "mind-garden-87322",
+    storageBucket: "mind-garden-87322.firebasestorage.app",
+    messagingSenderId: "425925921059",
+    appId: "1:425925921059:web:ec7358e0c13bd8a8d56496"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  window.MindGardenCloud = {
+    auth,
+    db,
+    signUp: (email, password) => createUserWithEmailAndPassword(auth, email, password),
+    signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
+    resetPassword: (email) => sendPasswordResetEmail(auth, email),
+    logout: () => signOut(auth),
+    onAuthChange: (cb) => onAuthStateChanged(auth, cb),
+    async saveSanctuaryState(uid, payload) {
+      await setDoc(
+        doc(db, "users", uid, "sanctuary", "state"),
+        { ...payload, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+    },
+    async loadSanctuaryState(uid) {
+      const snap = await getDoc(doc(db, "users", uid, "sanctuary", "state"));
+      return snap.exists() ? snap.data() : null;
+    }
+  };
+      async loadSanctuaryState(uid) {
+      const snap = await getDoc(doc(db, "users", uid, "sanctuary", "state"));
+      return snap.exists() ? snap.data() : null;
+    }
+  };
+
+  window.dispatchEvent(new Event("mindgarden:cloud-ready"));
+</script>
+
+</script>
+
 </body>
 </html>
