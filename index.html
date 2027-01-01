@@ -3444,6 +3444,32 @@
       renderRoute(false);
     })();
   </script>
+	function attachMindGardenCloudSync() {
+  const cloud = window.MindGardenCloud;
+  if (!cloud || cloud.__wired) return;
+  cloud.__wired = true;
+
+  cloud.onAuthChange(async (user) => {
+    if (user) {
+      try {
+        const remoteState = await cloud.loadSanctuaryState(user.uid);
+        if (remoteState && typeof appState !== "undefined") {
+          Object.assign(appState, remoteState);
+        }
+      } catch (err) {
+        console.error("Failed to load cloud sanctuary state:", err);
+      }
+    }
+    if (typeof updateAccountUI === "function") updateAccountUI();
+    if (typeof renderPersonalGarden === "function") renderPersonalGarden();
+    if (typeof renderCheckins === "function") renderCheckins();
+    if (typeof renderJournals === "function") renderJournals();
+  });
+}
+
+window.addEventListener("mindgarden:cloud-ready", attachMindGardenCloudSync);
+attachMindGardenCloudSync();
+
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
   import {
