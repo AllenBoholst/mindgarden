@@ -1081,11 +1081,14 @@
               <label for="auth-password" class="text-xs font-bold text-forest-deep">Password</label>
               <input id="auth-password" type="password" required placeholder="••••••••" class="mt-1 w-full rounded-xl border border-forest/25 bg-cream px-3.5 py-2.5 text-sm" />
             </div>
-            <div class="flex items-center justify-between pt-1">
-              <button type="submit" class="btn-tactile rounded-full bg-forest-deep px-5 py-2 text-xs font-bold text-cream-light">Sign In (Local Preview)</button>
-              <button type="button" id="auth-forgot-btn" class="text-xs font-bold text-forest underline">Forgot password?</button>
-            </div>
-            <p id="auth-forgot-msg" class="hidden rounded-xl bg-cream p-3 text-xs text-forest-deep"></p>
+			<div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+			  <div class="flex items-center gap-2">
+				<button type="submit" id="auth-signin-btn" class="btn-tactile rounded-full bg-forest-deep px-5 py-2 text-xs font-bold text-cream-light">Sign In</button>
+				<button type="button" id="auth-signup-btn" class="btn-tactile rounded-full border border-forest/25 bg-cream px-5 py-2 text-xs font-bold text-forest-deep">Sign Up</button>
+			  </div>
+			  <button type="button" id="auth-forgot-btn" class="text-xs font-bold text-forest underline">Forgot password?</button>
+			</div>
+			<p id="auth-forgot-msg" class="hidden rounded-xl bg-cream p-3 text-xs text-forest-deep"></p>
           </form>
         </div>
       </div>
