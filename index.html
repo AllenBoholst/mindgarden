@@ -437,6 +437,95 @@
 	  filter: grayscale(0.45);
 	  border-style: dashed;
 	}
+			/* === UPGRADE #3: WATER PLANT, MOOD TOOLTIPS & SOUNDSCAPE MIXER === */
+	@keyframes mgWaterDrop {
+	  0% { transform: translateY(-16px) scale(0.7); opacity: 0; }
+	  25% { opacity: 0.95; }
+	  100% { transform: translateY(34px) scale(1.05); opacity: 0; }
+	}
+	@keyframes mgGentleSway {
+	  0%, 100% { transform: rotate(0deg); }
+	  30% { transform: rotate(-1.6deg); }
+	  65% { transform: rotate(1.4deg); }
+	}
+
+	.mg-water-drop { animation: mgWaterDrop 0.95s ease-out forwards; }
+	.mg-garden-sway { transform-origin: bottom center; animation: mgGentleSway 1.1s ease-in-out; }
+
+	body.reduce-motion .mg-water-drop,
+	body.reduce-motion .mg-garden-sway {
+	  animation: none !important;
+	}
+	@media (prefers-reduced-motion: reduce) {
+	  .mg-water-drop, .mg-garden-sway { animation: none !important; }
+	}
+
+	/* Interactive Mood Chart Tooltip */
+	.mg-chart-tooltip {
+	  position: fixed;
+	  z-index: 70;
+	  pointer-events: none;
+	  max-width: 230px;
+	  padding: 0.55rem 0.8rem;
+	  border-radius: 0.9rem;
+	  background: #18443C;
+	  color: #FFFDF7;
+	  font-size: 0.75rem;
+	  line-height: 1.4;
+	  box-shadow: 0 12px 28px -8px rgba(24, 68, 60, 0.38);
+	  opacity: 0;
+	  transform: translate(-50%, -115%);
+	  transition: opacity 0.18s ease;
+	}
+	.mg-chart-tooltip.visible { opacity: 1; }
+
+	/* Ambient Soundscape Mixer Floating Control */
+	.mg-mixer-wrap {
+	  position: fixed;
+	  right: 1rem;
+	  bottom: 4.8rem;
+	  z-index: 55;
+	}
+	@media (min-width: 1024px) {
+	  .mg-mixer-wrap { bottom: 1.25rem; right: 1.25rem; }
+	}
+	.mg-mixer-btn {
+	  display: inline-flex;
+	  align-items: center;
+	  gap: 0.45rem;
+	  padding: 0.55rem 0.95rem;
+	  border-radius: 9999px;
+	  border: 1px solid rgba(72, 93, 80, 0.28);
+	  background: rgba(255, 253, 247, 0.95);
+	  color: #18443C;
+	  font-size: 0.78rem;
+	  font-weight: 700;
+	  box-shadow: 0 10px 25px -10px rgba(24, 68, 60, 0.3);
+	  backdrop-filter: blur(8px);
+	  cursor: pointer;
+	  transition: transform 0.2s ease, background 0.2s ease;
+	}
+	.mg-mixer-btn:hover { transform: translateY(-1px); background: #F5EEDC; }
+	.mg-mixer-btn[aria-expanded="true"] { background: #18443C; color: #FFFDF7; }
+
+	.mg-mixer-panel {
+	  position: absolute;
+	  right: 0;
+	  bottom: 3.1rem;
+	  width: 268px;
+	  padding: 1rem;
+	  border-radius: 1.25rem;
+	  border: 1px solid rgba(72, 93, 80, 0.22);
+	  background: #FFFDF7;
+	  color: #18443C;
+	  box-shadow: 0 18px 40px -12px rgba(24, 68, 60, 0.28);
+	}
+	.mg-mixer-panel.hidden { display: none; }
+	.mg-mixer-slider {
+	  width: 100%;
+	  accent-color: #485D50;
+	  cursor: pointer;
+	}
   </style>
 </head>
 <body class="min-h-screen bg-ivory text-forest-deep antialiased selection:bg-sage/40">
@@ -3899,6 +3988,352 @@
     document.addEventListener('DOMContentLoaded', initUpgrade2);
   } else {
     initUpgrade2();
+  }
+})();
+</script>
+	<script>
+(() => {
+  /* =========================================================
+     SHARED SOFT CHIME HELPER (Web Audio API)
+     ========================================================= */
+  let sharedCtx = null;
+  function getAudioCtx() {
+    if (!sharedCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) sharedCtx = new AC();
+    }
+    if (sharedCtx && sharedCtx.state === 'suspended') sharedCtx.resume();
+    return sharedCtx;
+  }
+
+  function playWaterChime() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5 soft triad
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.045, ctx.currentTime + i * 0.08 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.08 + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.08);
+      osc.stop(ctx.currentTime + i * 0.08 + 0.6);
+    });
+  }
+
+  /* =========================================================
+     1. WATER / TEND PLANT MICRO-INTERACTION (#page-my-garden)
+     ========================================================= */
+  const TEND_NOTES = [
+    'A gentle moment of care — your garden takes its time.',
+    'Soft water, quiet breath. No rush to bloom today.',
+    'Tended with kindness. Growing and resting both count.',
+    'A calm pause for your sanctuary and for you.'
+  ];
+
+  function triggerWaterAnimation() {
+    const svg = document.getElementById('personal-garden-svg');
+    if (!svg) return;
+
+    // Gentle sway on canvas
+    svg.classList.remove('mg-garden-sway');
+    void svg.offsetWidth;
+    svg.classList.add('mg-garden-sway');
+
+    // Droplet burst layer
+    let layer = document.getElementById('mg-water-burst-layer');
+    if (!layer) {
+      layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      layer.setAttribute('id', 'mg-water-burst-layer');
+      layer.setAttribute('pointer-events', 'none');
+      svg.appendChild(layer);
+    }
+
+    const drops = [
+      [210, 210, 0], [295, 195, 0.1], [385, 215, 0.05],
+      [475, 200, 0.14], [555, 220, 0.08], [340, 250, 0.18], [430, 245, 0.12]
+    ];
+    layer.innerHTML = drops.map(([x, y, d]) => `
+      <path class="mg-water-drop" style="animation-delay:${d}s"
+        d="M${x} ${y} C${x + 6} ${y + 9}, ${x + 5} ${y + 16}, ${x} ${y + 16} C${x - 5} ${y + 16}, ${x - 6} ${y + 9}, ${x} ${y} Z"
+        fill="#8AD8F8" stroke="#FFFDF7" stroke-width="1" />
+    `).join('');
+
+    playWaterChime();
+    setTimeout(() => { if (layer) layer.innerHTML = ''; }, 1250);
+  }
+
+  function setupWaterButton() {
+    const svg = document.getElementById('personal-garden-svg');
+    if (!svg || document.getElementById('mg-water-plant-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'mg-water-plant-bar';
+    bar.className = 'mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-forest/15 bg-white/80 px-4 py-2.5';
+    bar.innerHTML = `
+      <div class="flex items-center gap-2">
+        <button type="button" id="mg-water-plant-btn"
+          class="inline-flex items-center gap-1.5 rounded-full bg-[#18443C] px-4 py-1.5 text-xs font-bold text-[#FFFDF7] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18443C] transition">
+          💧 Water &amp; Tend Garden
+        </button>
+        <span id="mg-water-status" class="text-xs text-forest-deep/80">Optional gentle care · Zero streaks</span>
+      </div>
+    `;
+    svg.parentElement?.insertAdjacentElement('afterend', bar);
+
+    document.getElementById('mg-water-plant-btn')?.addEventListener('click', () => {
+      triggerWaterAnimation();
+      const status = document.getElementById('mg-water-status');
+      if (status) {
+        status.textContent = TEND_NOTES[Math.floor(Math.random() * TEND_NOTES.length)];
+      }
+    });
+  }
+
+  /* =========================================================
+     2. INTERACTIVE MOOD CHART TOOLTIPS (#page-check-in)
+     ========================================================= */
+  function setupMoodChartTooltips() {
+    const page = document.getElementById('page-check-in');
+    if (!page || document.getElementById('mg-mood-tooltip')) return;
+
+    const tip = document.createElement('div');
+    tip.id = 'mg-mood-tooltip';
+    tip.className = 'mg-chart-tooltip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+
+    function showTip(target) {
+      const titleEl = target.querySelector('title');
+      const label =
+        target.getAttribute('aria-label') ||
+        target.dataset.tooltip ||
+        (titleEl ? titleEl.textContent : '') ||
+        (target.dataset.emotion
+          ? `${target.dataset.emotion}${target.dataset.intensity ? ' · Intensity ' + target.dataset.intensity + '/5' : ''}${target.dataset.date ? ' (' + target.dataset.date + ')' : ''}`
+          : 'Check-in entry · Tap to reflect gently');
+
+      const rect = target.getBoundingClientRect();
+      tip.textContent = label.trim();
+      tip.style.left = `${rect.left + rect.width / 2}px`;
+      tip.style.top = `${rect.top}px`;
+      tip.classList.add('visible');
+    }
+
+    function hideTip() {
+      tip.classList.remove('visible');
+    }
+
+    page.addEventListener('mouseover', (e) => {
+      const dot = e.target.closest('svg circle');
+      if (dot && dot.getAttribute('r') && Number(dot.getAttribute('r')) <= 10) {
+        dot.style.cursor = 'pointer';
+        showTip(dot);
+      }
+    });
+    page.addEventListener('mouseout', (e) => {
+      if (e.target.closest('svg circle')) hideTip();
+    });
+    page.addEventListener('click', (e) => {
+      const dot = e.target.closest('svg circle');
+      if (dot && dot.getAttribute('r') && Number(dot.getAttribute('r')) <= 10) {
+        showTip(dot);
+        setTimeout(hideTip, 2600);
+      }
+    });
+  }
+
+  /* =========================================================
+     3. AMBIENT SOUNDSCAPE MIXER (Rain · Chimes · Birds)
+     ========================================================= */
+  function setupSoundscapeMixer() {
+    if (document.getElementById('mg-mixer-wrap')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'mg-mixer-wrap';
+    wrap.className = 'mg-mixer-wrap';
+    wrap.innerHTML = `
+      <div id="mg-mixer-panel" class="mg-mixer-panel hidden" role="dialog" aria-label="Ambient Soundscape Mixer">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-forest">Ambient Audio</p>
+            <h3 class="font-serif text-base font-semibold text-forest-deep">Soundscape Mixer</h3>
+          </div>
+          <button type="button" id="mg-mixer-mute" class="rounded-full border border-forest/20 px-2.5 py-1 text-[11px] font-semibold hover:bg-sage/20">Mute all</button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <label class="block">
+            <div class="flex justify-between font-semibold mb-1"><span>🌧️ Soft Rain</span><span id="mg-vol-rain-val">0%</span></div>
+            <input id="mg-vol-rain" type="range" min="0" max="100" value="0" class="mg-mixer-slider" aria-label="Soft Rain volume" />
+          </label>
+          <label class="block">
+            <div class="flex justify-between font-semibold mb-1"><span>🎐 Wind Chimes</span><span id="mg-vol-chimes-val">0%</span></div>
+            <input id="mg-vol-chimes" type="range" min="0" max="100" value="0" class="mg-mixer-slider" aria-label="Wind Chimes volume" />
+          </label>
+          <label class="block">
+            <div class="flex justify-between font-semibold mb-1"><span>🐦 Morning Birds</span><span id="mg-vol-birds-val">0%</span></div>
+            <input id="mg-vol-birds" type="range" min="0" max="100" value="0" class="mg-mixer-slider" aria-label="Morning Birds volume" />
+          </label>
+        </div>
+        <p class="mt-3 text-[11px] text-forest-deep/70">Gentle synthesized sounds — works offline.</p>
+      </div>
+
+      <button type="button" id="mg-mixer-toggle" class="mg-mixer-btn" aria-expanded="false" aria-controls="mg-mixer-panel">
+        🎵 <span>Soundscape</span>
+      </button>
+    `;
+    document.body.appendChild(wrap);
+
+    const toggleBtn = document.getElementById('mg-mixer-toggle');
+    const panel = document.getElementById('mg-mixer-panel');
+    const rainSlider = document.getElementById('mg-vol-rain');
+    const chimesSlider = document.getElementById('mg-vol-chimes');
+    const birdsSlider = document.getElementById('mg-vol-birds');
+    const muteBtn = document.getElementById('mg-mixer-mute');
+
+    let rainGain = null;
+    let rainSource = null;
+    let chimeTimer = null;
+    let birdTimer = null;
+
+    function ensureRainNode() {
+      const ctx = getAudioCtx();
+      if (!ctx || rainSource) return;
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 2.4;
+      }
+      rainSource = ctx.createBufferSource();
+      rainSource.buffer = buffer;
+      rainSource.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 950;
+
+      rainGain = ctx.createGain();
+      rainGain.gain.value = 0;
+
+      rainSource.connect(filter);
+      filter.connect(rainGain);
+      rainGain.connect(ctx.destination);
+      rainSource.start();
+    }
+
+    function playSingleChime(vol) {
+      const ctx = getAudioCtx();
+      if (!ctx || vol <= 0) return;
+      const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const freq = pentatonic[Math.floor(Math.random() * pentatonic.length)];
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.055 * vol, ctx.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.9);
+    }
+
+    function playSingleBird(vol) {
+      const ctx = getAudioCtx();
+      if (!ctx || vol <= 0) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const base = 2200 + Math.random() * 850;
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.28, now + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.19);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.028 * vol, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+
+    function updateAudio() {
+      const r = Number(rainSlider.value) / 100;
+      const c = Number(chimesSlider.value) / 100;
+      const b = Number(birdsSlider.value) / 100;
+
+      document.getElementById('mg-vol-rain-val').textContent = `${rainSlider.value}%`;
+      document.getElementById('mg-vol-chimes-val').textContent = `${chimesSlider.value}%`;
+      document.getElementById('mg-vol-birds-val').textContent = `${birdsSlider.value}%`;
+
+      if (r > 0) {
+        ensureRainNode();
+        if (rainGain && sharedCtx) rainGain.gain.setTargetAtTime(r * 0.18, sharedCtx.currentTime, 0.15);
+      } else if (rainGain && sharedCtx) {
+        rainGain.gain.setTargetAtTime(0, sharedCtx.currentTime, 0.15);
+      }
+
+      clearInterval(chimeTimer);
+      if (c > 0) {
+        chimeTimer = setInterval(() => {
+          if (Math.random() < 0.7) playSingleChime(c);
+        }, 2800);
+      }
+
+      clearInterval(birdTimer);
+      if (b > 0) {
+        birdTimer = setInterval(() => {
+          if (Math.random() < 0.6) playSingleBird(b);
+        }, 3400);
+      }
+    }
+
+    rainSlider.addEventListener('input', updateAudio);
+    chimesSlider.addEventListener('input', () => { updateAudio(); if (Number(chimesSlider.value) > 0) playSingleChime(Number(chimesSlider.value) / 100); });
+    birdsSlider.addEventListener('input', () => { updateAudio(); if (Number(birdsSlider.value) > 0) playSingleBird(Number(birdsSlider.value) / 100); });
+
+    muteBtn.addEventListener('click', () => {
+      rainSlider.value = 0;
+      chimesSlider.value = 0;
+      birdsSlider.value = 0;
+      updateAudio();
+    });
+
+    toggleBtn.addEventListener('click', () => {
+      const open = panel.classList.toggle('hidden') === false;
+      toggleBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.classList.contains('hidden')) {
+        panel.classList.add('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function initUpgrade3() {
+    setupWaterButton();
+    setupMoodChartTooltips();
+    setupSoundscapeMixer();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUpgrade3);
+  } else {
+    initUpgrade3();
   }
 })();
 </script>
