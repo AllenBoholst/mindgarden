@@ -356,6 +356,87 @@
       transform: scale(0.5);
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
+		/* === UPGRADE #2: ATMOSPHERIC DEPTH, MOOD TINTING & KEEPSAKES === */
+	@keyframes mgRainFall {
+	  0% { transform: translate(0, -18px); opacity: 0; }
+	  20% { opacity: 0.55; }
+	  85% { opacity: 0.45; }
+	  100% { transform: translate(-18px, 95px); opacity: 0; }
+	}
+	@keyframes mgRipple {
+	  0% { transform: scale(0.4); opacity: 0.5; }
+	  100% { transform: scale(1.65); opacity: 0; }
+	}
+	@keyframes mgFirefly {
+	  0%, 100% { transform: translate(0, 0) scale(0.85); opacity: 0.25; }
+	  50% { transform: translate(10px, -14px) scale(1.25); opacity: 0.95; }
+	}
+	@keyframes mgTwinkle {
+	  0%, 100% { opacity: 0.2; }
+	  50% { opacity: 0.9; }
+	}
+	@keyframes mgMoteDrift {
+	  0%, 100% { transform: translate(0, 0); opacity: 0.35; }
+	  50% { transform: translate(8px, -12px); opacity: 0.85; }
+	}
+
+	.mg-rain-drop { animation: mgRainFall 1.35s linear infinite; }
+	.mg-ripple { transform-box: fill-box; transform-origin: center; animation: mgRipple 2.2s ease-out infinite; }
+	.mg-firefly { animation: mgFirefly 4.2s ease-in-out infinite; }
+	.mg-star { animation: mgTwinkle 3.2s ease-in-out infinite; }
+	.mg-mote { animation: mgMoteDrift 5.5s ease-in-out infinite; }
+
+	/* Respect Reduced Motion & Site Motion Toggle */
+	body.reduce-motion .mg-rain-drop,
+	body.reduce-motion .mg-ripple,
+	body.reduce-motion .mg-firefly,
+	body.reduce-motion .mg-star,
+	body.reduce-motion .mg-mote {
+	  animation: none !important;
+	  opacity: 0.45 !important;
+	}
+	@media (prefers-reduced-motion: reduce) {
+	  .mg-rain-drop, .mg-ripple, .mg-firefly, .mg-star, .mg-mote {
+		animation: none !important;
+		opacity: 0.45 !important;
+	  }
+	}
+
+	/* Check-In Mood-Responsive Card Tinting */
+	.mg-checkin-tinted {
+	  transition: background 0.55s ease, border-color 0.45s ease;
+	}
+	.mg-mood-badge {
+	  display: inline-flex;
+	  align-items: center;
+	  gap: 0.45rem;
+	  padding: 0.35rem 0.85rem;
+	  border-radius: 9999px;
+	  font-size: 0.78rem;
+	  font-weight: 600;
+	  border: 1px solid rgba(72, 93, 80, 0.22);
+	  background: rgba(255, 253, 247, 0.85);
+	  color: #18443C;
+	  transition: all 0.35s ease;
+	}
+
+	/* Pressed Flower Keepsake Cards */
+	.mg-keepsake-card {
+	  border-radius: 1.15rem;
+	  border: 1px solid rgba(72, 93, 80, 0.18);
+	  background: linear-gradient(150deg, #FFFDF7 0%, #F5EEDC 100%);
+	  padding: 1rem;
+	  transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+	}
+	.mg-keepsake-card.unlocked:hover {
+	  transform: translateY(-2px);
+	  box-shadow: 0 10px 24px -10px rgba(72, 93, 80, 0.22);
+	}
+	.mg-keepsake-card.locked {
+	  opacity: 0.62;
+	  filter: grayscale(0.45);
+	  border-style: dashed;
+	}
   </style>
 </head>
 <body class="min-h-screen bg-ivory text-forest-deep antialiased selection:bg-sage/40">
@@ -3570,7 +3651,257 @@
 
   window.dispatchEvent(new Event("mindgarden:cloud-ready"));
 </script>
+	<script>
+(() => {
+  /* =========================================================
+     1. LIVE WEATHER PARTICLES FOR MY GARDEN (#personal-garden-svg)
+     ========================================================= */
+  function buildWeatherMarkup(atmo) {
+    if (atmo === 'rain') {
+      const drops = [
+        [75,40,0],[145,20,0.4],[220,55,0.8],[305,25,0.2],[390,48,0.65],
+        [475,30,1.0],[560,52,0.3],[645,22,0.75],[700,60,0.15],[180,120,0.5],
+        [340,115,0.9],[510,125,0.35],[620,110,0.6]
+      ].map(([x, y, d]) =>
+        `<line class="mg-rain-drop" x1="${x}" y1="${y}" x2="${x - 8}" y2="${y + 24}" stroke="#8AD8F8" stroke-width="1.6" stroke-linecap="round" style="animation-delay:${d}s" />`
+      ).join('');
+      const ripples = [[165,388,0],[380,402,0.7],[595,390,1.4]].map(([cx, cy, d]) =>
+        `<ellipse class="mg-ripple" cx="${cx}" cy="${cy}" rx="18" ry="5" fill="none" stroke="#8AD8F8" stroke-width="1.4" style="animation-delay:${d}s" />`
+      ).join('');
+      return drops + ripples;
+    }
 
+    if (atmo === 'starlit') {
+      const stars = [
+        [90,48,1.8,0],[170,72,1.4,0.8],[265,38,2.1,1.4],[385,55,1.5,0.5],
+        [490,42,2.0,1.1],[595,68,1.6,0.3],[685,46,1.9,1.7],[320,86,1.3,0.9]
+      ].map(([cx, cy, r, d]) =>
+        `<circle class="mg-star" cx="${cx}" cy="${cy}" r="${r}" fill="#FFFDF7" style="animation-delay:${d}s" />`
+      ).join('');
+      const fireflies = [
+        [140,260,0],[275,220,1.1],[445,255,2.0],[575,215,0.6],[655,280,1.6],[355,310,2.6]
+      ].map(([cx, cy, d]) =>
+        `<g class="mg-firefly" style="animation-delay:${d}s">
+          <circle cx="${cx}" cy="${cy}" r="7" fill="#FDE07B" opacity="0.22" />
+          <circle cx="${cx}" cy="${cy}" r="2.6" fill="#FFF6C4" />
+        </g>`
+      ).join('');
+      return stars + fireflies;
+    }
+
+    if (atmo === 'golden') {
+      const beams = `
+        <polygon points="560,0 760,0 520,440 310,440" fill="#FDE07B" opacity="0.09" />
+        <polygon points="410,0 530,0 260,440 120,440" fill="#F2D5C4" opacity="0.08" />
+      `;
+      const motes = [
+        [190,150,0],[310,190,1.2],[430,130,0.6],[540,210,1.9],[620,145,2.5],[260,285,0.9]
+      ].map(([cx, cy, d]) =>
+        `<circle class="mg-mote" cx="${cx}" cy="${cy}" r="2.6" fill="#FDE07B" style="animation-delay:${d}s" />`
+      ).join('');
+      return beams + motes;
+    }
+
+    // Default: morning sunlit motes
+    return [
+      [140,120,0],[280,95,1.1],[420,140,0.5],[570,105,1.8],[660,175,2.3],[220,240,1.4]
+    ].map(([cx, cy, d]) =>
+      `<circle class="mg-mote" cx="${cx}" cy="${cy}" r="2.2" fill="#FFFDF7" opacity="0.65" style="animation-delay:${d}s" />`
+    ).join('');
+  }
+
+  function renderGardenWeather(atmo) {
+    const svg = document.getElementById('personal-garden-svg');
+    if (!svg) return;
+    let layer = document.getElementById('mg-weather-layer');
+    if (!layer) {
+      layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      layer.setAttribute('id', 'mg-weather-layer');
+      layer.setAttribute('pointer-events', 'none');
+      layer.setAttribute('aria-hidden', 'true');
+      svg.appendChild(layer);
+    }
+    layer.innerHTML = buildWeatherMarkup(atmo || 'morning');
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.atmo-btn');
+    if (!btn) return;
+    const atmo = btn.getAttribute('data-atmo') || 'morning';
+    renderGardenWeather(atmo);
+    if (atmo === 'rain' || atmo === 'starlit') unlockKeepsake('rest_keeper');
+  });
+
+  /* =========================================================
+     2. MOOD-RESPONSIVE CARD TINTING (#page-check-in)
+     ========================================================= */
+  const MOOD_THEMES = [
+    { match: /calm|peace|grounded|content|grateful|relief/i, bg: 'linear-gradient(145deg, #F4FAF5 0%, #E9F3EC 100%)', border: 'rgba(122, 211, 168, 0.45)', label: '🌿 Calm & Grounded · Gentle breeze' },
+    { match: /hope|happy|joy|bright|proud|excited|energetic/i, bg: 'linear-gradient(145deg, #FFFDF2 0%, #FDF3D8 100%)', border: 'rgba(253, 224, 123, 0.55)', label: '☀️ Sunlit & Hopeful · Warm morning light' },
+    { match: /tired|drain|exhaust|sleep|low|numb|empty/i, bg: 'linear-gradient(145deg, #F6F3FA 0%, #ECE6F6 100%)', border: 'rgba(185, 167, 216, 0.48)', label: '🌙 Low Energy · Rest is part of growing' },
+    { match: /anxious|overwhelm|stress|worry|nervous|tense/i, bg: 'linear-gradient(145deg, #F2F8FC 0%, #E6F2FA 100%)', border: 'rgba(138, 216, 248, 0.48)', label: '🌧️ Soft Rain · One slow breath at a time' },
+    { match: /sad|heavy|lonely|hurt|down|frustrat|angry/i, bg: 'linear-gradient(145deg, #FFF6F2 0%, #FBEAE2 100%)', border: 'rgba(242, 213, 196, 0.65)', label: '🌸 Tender Space · All feelings are welcome here' }
+  ];
+
+  function setupCheckInTinting() {
+    const page = document.getElementById('page-check-in');
+    if (!page) return;
+    const card = page.querySelector('.organic-card-1') || page.querySelector('form')?.parentElement;
+    if (!card) return;
+    card.classList.add('mg-checkin-tinted');
+
+    let badge = document.getElementById('mg-checkin-mood-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'mg-checkin-mood-badge';
+      badge.className = 'mg-mood-badge mb-4';
+      badge.textContent = '🌱 Choose whatever fits right now — no right or wrong answer';
+      card.prepend(badge);
+    }
+
+    page.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.type === 'submit') return;
+      const text = (btn.dataset.emotion || btn.textContent || '').trim();
+      const found = MOOD_THEMES.find((m) => m.match.test(text));
+      if (!found) return;
+      card.style.background = found.bg;
+      card.style.borderColor = found.border;
+      badge.textContent = found.label;
+    });
+  }
+
+  /* =========================================================
+     3. PRESSED FLOWER KEEPSAKES (ZERO-GUILT MILESTONES)
+     ========================================================= */
+  const KEEPSAKE_STORAGE_KEY = 'mg_keepsakes_v1';
+  const KEEPSAKES = [
+    {
+      id: 'first_sprout',
+      title: 'Pressed Chamomile',
+      note: 'Planted your first bloom in My Garden.',
+      svg: '<svg viewBox="0 0 64 64" class="w-11 h-11" aria-hidden="true"><path d="M32 56 V28" stroke="#485D50" stroke-width="2.5" stroke-linecap="round"/><g fill="#FFFDF7" stroke="#A9B99B" stroke-width="1.2"><ellipse cx="32" cy="14" rx="4" ry="8"/><ellipse cx="32" cy="34" rx="4" ry="8"/><ellipse cx="22" cy="24" rx="8" ry="4"/><ellipse cx="42" cy="24" rx="8" ry="4"/></g><circle cx="32" cy="24" r="5.5" fill="#FDE07B"/></svg>'
+    },
+    {
+      id: 'quiet_listener',
+      title: 'Lavender Bookmark',
+      note: 'Checked in with your feelings or wrote a private note.',
+      svg: '<svg viewBox="0 0 64 64" class="w-11 h-11" aria-hidden="true"><path d="M32 56 V14" stroke="#485D50" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="22" r="4" fill="#B9A7D8"/><circle cx="37" cy="22" r="4" fill="#B9A7D8"/><circle cx="26" cy="31" r="4.5" fill="#9E87C7"/><circle cx="38" cy="31" r="4.5" fill="#9E87C7"/><circle cx="32" cy="15" r="4" fill="#D2C4EA"/></svg>'
+    },
+    {
+      id: 'rest_keeper',
+      title: 'Moonlit Fern Leaf',
+      note: 'Gave yourself permission to pause with Rest Mode or Rain/Starlit sky.',
+      svg: '<svg viewBox="0 0 64 64" class="w-11 h-11" aria-hidden="true"><path d="M18 52 Q32 34 46 14" fill="none" stroke="#485D50" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="26" cy="40" rx="7" ry="3.2" transform="rotate(-35 26 40)" fill="#A9B99B"/><ellipse cx="35" cy="30" rx="6.5" ry="3" transform="rotate(-35 35 30)" fill="#7AD3A8"/><ellipse cx="42" cy="21" rx="5" ry="2.5" transform="rotate(-35 42 21)" fill="#A9B99B"/><circle cx="18" cy="18" r="5" fill="#FDE07B" opacity="0.85"/></svg>'
+    },
+    {
+      id: 'curious_mind',
+      title: 'Painted Butterfly',
+      note: 'Explored a Learn guide or Daily Growth grounding activity.',
+      svg: '<svg viewBox="0 0 64 64" class="w-11 h-11" aria-hidden="true"><ellipse cx="23" cy="28" rx="11" ry="8" transform="rotate(-20 23 28)" fill="#F2D5C4"/><ellipse cx="41" cy="28" rx="11" ry="8" transform="rotate(20 41 28)" fill="#F2D5C4"/><ellipse cx="25" cy="39" rx="7" ry="6" fill="#B9A7D8"/><ellipse cx="39" cy="39" rx="7" ry="6" fill="#B9A7D8"/><rect x="30.5" y="20" width="3" height="24" rx="1.5" fill="#485D50"/></svg>'
+    }
+  ];
+
+  function getUnlocked() {
+    try { return JSON.parse(localStorage.getItem(KEEPSAKE_STORAGE_KEY) || '[]'); }
+    catch { return []; }
+  }
+
+  function unlockKeepsake(id) {
+    const list = getUnlocked();
+    if (!list.includes(id)) {
+      list.push(id);
+      try { localStorage.setItem(KEEPSAKE_STORAGE_KEY, JSON.stringify(list)); } catch {}
+      renderKeepsakeShelf();
+    }
+  }
+
+  function renderKeepsakeShelf() {
+    const gardenPage = document.getElementById('page-my-garden');
+    if (!gardenPage) return;
+    const container = gardenPage.querySelector('.max-w-7xl') || gardenPage;
+
+    let shelf = document.getElementById('mg-keepsake-shelf');
+    if (!shelf) {
+      shelf = document.createElement('div');
+      shelf.id = 'mg-keepsake-shelf';
+      shelf.className = 'mt-8 rounded-3xl border border-forest/20 bg-cream-light p-5 sm:p-6 shadow-sm';
+      container.appendChild(shelf);
+    }
+
+    const unlocked = getUnlocked();
+    shelf.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-forest">Zero-Guilt Keepsakes</p>
+          <h3 class="font-serif text-xl font-semibold text-forest-deep">Pressed Flower Album</h3>
+        </div>
+        <span class="text-xs font-semibold text-forest-deep/80">${unlocked.length} of ${KEEPSAKES.length} collected · No streaks, no pressure</span>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        ${KEEPSAKES.map((k) => {
+          const isOpen = unlocked.includes(k.id);
+          return `
+            <div class="mg-keepsake-card ${isOpen ? 'unlocked' : 'locked'}">
+              <div class="flex items-center gap-3">
+                <div class="shrink-0 rounded-2xl bg-white/80 p-2 border border-forest/15">${k.svg}</div>
+                <div>
+                  <p class="text-sm font-bold text-forest-deep">${k.title}</p>
+                  <p class="text-[11px] font-semibold text-forest">${isOpen ? 'Collected ✓' : 'Waiting gently'}</p>
+                </div>
+              </div>
+              <p class="mt-2.5 text-xs leading-relaxed text-forest-deep/80">${k.note}</p>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function syncKeepsakesFromActivity() {
+    // Check existing local activity safely
+    try {
+      const raw = localStorage.getItem('mindGardenState') || localStorage.getItem('mind_garden_state') || '';
+      if (raw.includes('lavender') || raw.includes('peony') || raw.includes('chamomile') || raw.includes('fern')) {
+        unlockKeepsake('first_sprout');
+      }
+    } catch {}
+
+    // Track Rest Mode button
+    document.getElementById('garden-rest-btn')?.addEventListener('click', () => unlockKeepsake('rest_keeper'));
+
+    // Track Check-In / Journal form submits
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (form.closest('#page-check-in') || form.closest('#page-journal')) {
+        unlockKeepsake('quiet_listener');
+      }
+    });
+
+    // Track visiting Learn or Daily Growth via hash
+    const checkRouteKeepsake = () => {
+      const h = window.location.hash;
+      if (h === '#learn' || h === '#daily-growth') unlockKeepsake('curious_mind');
+    };
+    window.addEventListener('hashchange', checkRouteKeepsake);
+    checkRouteKeepsake();
+  }
+
+  // Initialize once DOM is ready
+  function initUpgrade2() {
+    renderGardenWeather('morning');
+    setupCheckInTinting();
+    renderKeepsakeShelf();
+    syncKeepsakesFromActivity();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUpgrade2);
+  } else {
+    initUpgrade2();
+  }
+})();
+</script>
 
 </body>
 </html>
