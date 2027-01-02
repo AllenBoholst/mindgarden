@@ -526,6 +526,123 @@
 	  accent-color: #485D50;
 	  cursor: pointer;
 	}
+	
+		/* === UPGRADE #1: LIVE CLOUD UI, JOURNAL FOCUS MODE & MOBILE POLISH === */
+	.mg-demo-removed { display: none !important; }
+
+	/* Cloud Sync Status Pill in Header */
+	.mg-sync-pill {
+	  display: inline-flex;
+	  align-items: center;
+	  gap: 0.4rem;
+	  padding: 0.35rem 0.75rem;
+	  border-radius: 9999px;
+	  font-size: 0.72rem;
+	  font-weight: 700;
+	  border: 1px solid rgba(72, 93, 80, 0.22);
+	  background: #FFFDF7;
+	  color: #18443C;
+	  white-space: nowrap;
+	  transition: background 0.25s ease, border-color 0.25s ease;
+	}
+	.mg-sync-pill[data-state="synced"] {
+	  background: #EDF8F1;
+	  border-color: rgba(122, 211, 168, 0.6);
+	  color: #18443C;
+	}
+	.mg-sync-pill[data-state="syncing"] {
+	  background: #FEF9E7;
+	  border-color: rgba(253, 224, 123, 0.75);
+	  color: #5C4813;
+	}
+	.mg-sync-pill[data-state="signed-out"] {
+	  background: #F5EEDC;
+	  color: #485D50;
+	  cursor: pointer;
+	}
+
+	.mg-signout-btn {
+	  display: inline-flex;
+	  align-items: center;
+	  gap: 0.35rem;
+	  padding: 0.35rem 0.75rem;
+	  border-radius: 9999px;
+	  font-size: 0.72rem;
+	  font-weight: 700;
+	  border: 1px solid rgba(72, 93, 80, 0.25);
+	  background: transparent;
+	  color: #18443C;
+	  cursor: pointer;
+	  transition: background 0.2s ease;
+	}
+	.mg-signout-btn:hover { background: rgba(169, 185, 155, 0.22); }
+
+	/* Journal Focus / Notebook Mode */
+	body.mg-journal-focus header,
+	body.mg-journal-focus footer,
+	body.mg-journal-focus #mobile-bottom-nav,
+	body.mg-journal-focus .mg-mixer-wrap {
+	  display: none !important;
+	}
+	body.mg-journal-focus {
+	  background: #FAF5E8 !important;
+	}
+	body.mg-journal-focus #page-journal {
+	  max-width: 780px;
+	  margin: 0 auto;
+	  padding-top: 2rem;
+	  padding-bottom: 4rem;
+	}
+	body.mg-journal-focus #page-journal textarea {
+	  min-height: 300px !important;
+	  background-color: #FFFDF7 !important;
+	  background-image: linear-gradient(transparent 31px, rgba(72, 93, 80, 0.11) 32px);
+	  background-size: 100% 32px;
+	  line-height: 32px !important;
+	  padding-top: 6px !important;
+	  font-size: 1rem !important;
+	}
+
+	/* Mobile Bottom Nav Floating Polish */
+	@media (max-width: 1023px) {
+	  body { padding-bottom: 4.75rem; }
+	  .mg-floating-bottom-nav {
+		position: fixed;
+		left: 0.75rem;
+		right: 0.75rem;
+		bottom: 0.75rem;
+		z-index: 60;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.25rem;
+		padding: 0.4rem;
+		border-radius: 1.35rem;
+		border: 1px solid rgba(72, 93, 80, 0.18);
+		background: rgba(255, 253, 247, 0.96);
+		backdrop-filter: blur(12px);
+		box-shadow: 0 14px 32px -12px rgba(24, 68, 60, 0.28);
+	  }
+	  .mg-floating-bottom-nav a {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		min-height: 46px;
+		border-radius: 0.95rem;
+		font-size: 0.67rem;
+		font-weight: 700;
+		color: #485D50;
+		text-decoration: none;
+		transition: background 0.2s ease, color 0.2s ease;
+	  }
+	  .mg-floating-bottom-nav a[aria-current="page"] {
+		background: rgba(122, 211, 168, 0.28);
+		color: #18443C;
+	  }
+	}
+	@media (min-width: 1024px) {
+	  .mg-floating-bottom-nav { display: none !important; }
+	}
   </style>
 </head>
 <body class="min-h-screen bg-ivory text-forest-deep antialiased selection:bg-sage/40">
@@ -4337,6 +4454,287 @@
   }
 })();
 </script>
+	<script>
+(() => {
+  /* =========================================================
+     1. REMOVE ALL DEMO MODE BUTTONS, BADGES & NOTICES
+     ========================================================= */
+  function removeDemoUI() {
+    // Hide any button/link/pill explicitly mentioning Demo Account / Student Demo / Moderator Demo
+    document.querySelectorAll('button, a').forEach((el) => {
+      const txt = (el.textContent || '').trim();
+      if (
+        /enter as student demo/i.test(txt) ||
+        /enter as moderator demo/i.test(txt) ||
+        /try demo account/i.test(txt) ||
+        /^demo$/i.test(txt) ||
+        /^🌱\s*demo$/i.test(txt)
+      ) {
+        el.classList.add('mg-demo-removed');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('tabindex', '-1');
+      }
+    });
 
+    // Replace Demo Privacy Notice & subtitle on Auth Gate with Live Cloud copy
+    document.querySelectorAll('p, div').forEach((el) => {
+      if (el.children.length > 2) return;
+      const txt = (el.textContent || '').trim();
+      if (/honest privacy notice:\s*demo mode/i.test(txt)) {
+        el.textContent = 'Privacy Notice: Your personal garden, emotional check-ins, and journal entries are private to your account and synced securely via Firebase.';
+      } else if (/try every feature instantly using a local demo account/i.test(txt)) {
+        el.textContent = 'Sign in or create your personal sanctuary account to save your garden, check-ins, and private journal.';
+      }
+    });
+
+    // Clear any leftover local demo session flag
+    try {
+      if (localStorage.getItem('mg_demo_role')) localStorage.removeItem('mg_demo_role');
+    } catch {}
+  }
+
+  /* =========================================================
+     2. CLOUD SYNC STATUS PILL + SIGN OUT + AUTO-SAVE
+     ========================================================= */
+  let currentCloudUser = null;
+  let syncTimeout = null;
+
+  function setSyncPill(state, label) {
+    const pill = document.getElementById('mg-sync-pill');
+    if (!pill) return;
+    pill.dataset.state = state;
+    pill.textContent = label;
+  }
+
+  function setupHeaderCloudControls() {
+    const header = document.querySelector('header');
+    if (!header || document.getElementById('mg-sync-pill')) return;
+
+    const rightControls =
+      document.getElementById('prefs-popover-wrap')?.parentElement ||
+      header.querySelector('div:last-child');
+    if (!rightControls) return;
+
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.id = 'mg-sync-pill';
+    pill.className = 'mg-sync-pill';
+    pill.dataset.state = 'signed-out';
+    pill.textContent = '🔒 Sign In';
+    pill.addEventListener('click', () => {
+      if (!currentCloudUser) window.location.hash = '#my-garden';
+    });
+
+    const signOutBtn = document.createElement('button');
+    signOutBtn.type = 'button';
+    signOutBtn.id = 'mg-header-signout';
+    signOutBtn.className = 'mg-signout-btn hidden';
+    signOutBtn.textContent = 'Sign Out';
+    signOutBtn.addEventListener('click', async () => {
+      const cloud = window.MindGardenCloud;
+      if (cloud?.logout) {
+        await cloud.logout();
+        window.location.hash = '#home';
+      }
+    });
+
+    rightControls.prepend(signOutBtn);
+    rightControls.prepend(pill);
+  }
+
+  function triggerCloudAutoSave() {
+    const cloud = window.MindGardenCloud;
+    if (!cloud || !currentCloudUser || typeof cloud.saveSanctuaryState !== 'function') return;
+
+    setSyncPill('syncing', '☁️ Syncing...');
+    clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(async () => {
+      try {
+        const snapshot = {};
+        if (typeof window.appState !== 'undefined') {
+          Object.assign(snapshot, window.appState);
+        } else {
+          const raw = localStorage.getItem('mindGardenState') || localStorage.getItem('mind_garden_state');
+          if (raw) Object.assign(snapshot, JSON.parse(raw));
+        }
+        snapshot.lastSyncedAt = new Date().toISOString();
+        await cloud.saveSanctuaryState(currentCloudUser.uid, snapshot);
+        setSyncPill('synced', '☁️ Saved to Cloud ✓');
+      } catch (err) {
+        console.error('Cloud auto-save failed:', err);
+        setSyncPill('signed-out', '⚠️ Sync paused');
+      }
+    }, 900);
+  }
+
+  function wireCloudStatusAndAutoSave() {
+    const cloud = window.MindGardenCloud;
+    if (!cloud || cloud.__mgUiWired) return;
+    cloud.__mgUiWired = true;
+
+    cloud.onAuthChange((user) => {
+      currentCloudUser = user || null;
+      const signOutBtn = document.getElementById('mg-header-signout');
+      if (user) {
+        const handle = (user.email || 'Member').split('@')[0];
+        setSyncPill('synced', `☁️ ${handle} · Synced ✓`);
+        signOutBtn?.classList.remove('hidden');
+      } else {
+        setSyncPill('signed-out', '🔒 Sign In');
+        signOutBtn?.classList.add('hidden');
+      }
+    });
+
+    // Auto-save after Check-In, Journal, or My Garden actions
+    document.addEventListener('submit', (e) => {
+      if (e.target.closest('#page-check-in') || e.target.closest('#page-journal')) {
+        triggerCloudAutoSave();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (
+        e.target.closest('#page-my-garden .atmo-btn') ||
+        e.target.closest('#page-my-garden [data-flora]') ||
+        e.target.closest('#mg-water-plant-btn')
+      ) {
+        triggerCloudAutoSave();
+      }
+    });
+  }
+
+  /* =========================================================
+     3. JOURNAL FOCUS / NOTEBOOK MODE + EN/TAGLISH PROMPTS
+     ========================================================= */
+  const JOURNAL_PROMPTS = {
+    en: [
+      'What felt slightly lighter today, even for just a few minutes?',
+      'If you could give yourself permission to let go of one small pressure tonight, what would it be?',
+      'Write a short note to yourself the way you would comfort a close friend.',
+      'What is one quiet thing you survived or handled this week?'
+    ],
+    tl: [
+      'Anong maliit na bagay ang nagpagaan ng pakiramdam mo kahit saglit lang ngayong araw?',
+      'Kung puwede kang magpahinga sa isang bagay na nagpapabigat sa isip mo ngayon, ano iyon?',
+      'Kung kaibigan mo ang nakakaranas ng pinagdadaanan mo ngayon, ano ang sasabihin mo sa kanya?',
+      'Anong tahimik na laban o araw ang nalagpasan mo ngayong linggo?'
+    ]
+  };
+
+  function setupJournalFocusAndPrompts() {
+    const journalPage = document.getElementById('page-journal');
+    if (!journalPage || document.getElementById('mg-journal-toolbar')) return;
+
+    const form = journalPage.querySelector('form');
+    if (!form) return;
+
+    let lang = 'en';
+    let idx = 0;
+
+    const bar = document.createElement('div');
+    bar.id = 'mg-journal-toolbar';
+    bar.className = 'mb-4 rounded-2xl border border-forest/15 bg-[#FFFDF7] p-3.5 shadow-xs';
+    bar.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="mg-focus-toggle"
+            class="rounded-full bg-[#18443C] px-3.5 py-1.5 text-xs font-bold text-[#FFFDF7] hover:opacity-90 transition">
+            📖 Focus Notebook Mode
+          </button>
+          <button type="button" id="mg-prompt-lang"
+            class="rounded-full border border-forest/25 px-3 py-1.5 text-xs font-bold text-forest-deep hover:bg-sage/20 transition">
+            🌐 Prompt: English
+          </button>
+          <button type="button" id="mg-prompt-next"
+            class="rounded-full border border-forest/20 px-3 py-1.5 text-xs font-semibold text-forest-deep hover:bg-sage/20 transition">
+            ↻ New Prompt
+          </button>
+        </div>
+        <span class="text-[11px] font-semibold text-forest-deep/70">Private by default</span>
+      </div>
+      <p id="mg-journal-prompt-text" class="mt-2.5 text-sm italic text-forest-deep/90"></p>
+    `;
+    form.parentElement?.insertBefore(bar, form);
+
+    const promptText = document.getElementById('mg-journal-prompt-text');
+    const langBtn = document.getElementById('mg-prompt-lang');
+    const focusBtn = document.getElementById('mg-focus-toggle');
+
+    function renderPrompt() {
+      const list = JOURNAL_PROMPTS[lang];
+      promptText.textContent = `“${list[idx % list.length]}”`;
+      langBtn.textContent = lang === 'en' ? '🌐 Prompt: English' : '🌐 Prompt: Taglish';
+    }
+    renderPrompt();
+
+    langBtn.addEventListener('click', () => {
+      lang = lang === 'en' ? 'tl' : 'en';
+      idx = 0;
+      renderPrompt();
+    });
+
+    document.getElementById('mg-prompt-next')?.addEventListener('click', () => {
+      idx += 1;
+      renderPrompt();
+    });
+
+    focusBtn.addEventListener('click', () => {
+      const active = document.body.classList.toggle('mg-journal-focus');
+      focusBtn.textContent = active ? '✕ Exit Focus Mode' : '📖 Focus Notebook Mode';
+    });
+
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash !== '#journal') {
+        document.body.classList.remove('mg-journal-focus');
+        focusBtn.textContent = '📖 Focus Notebook Mode';
+      }
+    });
+  }
+
+  /* =========================================================
+     4. FLOATING MOBILE BOTTOM NAV (IF NOT ALREADY PRESENT)
+     ========================================================= */
+  function ensureMobileBottomNav() {
+    if (document.querySelector('.bottom-nav-item') || document.getElementById('mg-floating-bottom-nav')) return;
+
+    const nav = document.createElement('nav');
+    nav.id = 'mg-floating-bottom-nav';
+    nav.className = 'mg-floating-bottom-nav';
+    nav.setAttribute('aria-label', 'Mobile quick navigation');
+    nav.innerHTML = `
+      <a href="#home" data-mg-nav="home"><span>🏡</span><span>Home</span></a>
+      <a href="#my-garden" data-mg-nav="my-garden"><span>🌿</span><span>Garden</span></a>
+      <a href="#check-in" data-mg-nav="check-in"><span>🌤️</span><span>Check-In</span></a>
+      <a href="#journal" data-mg-nav="journal"><span>📓</span><span>Journal</span></a>
+      <a href="#support" data-mg-nav="support"><span>💚</span><span>Support</span></a>
+    `;
+    document.body.appendChild(nav);
+
+    const updateActive = () => {
+      const current = (window.location.hash || '#home').replace('#', '');
+      nav.querySelectorAll('a').forEach((a) => {
+        if (a.dataset.mgNav === current) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    window.addEventListener('hashchange', updateActive);
+    updateActive();
+  }
+
+  function initUpgrade1() {
+    removeDemoUI();
+    setupHeaderCloudControls();
+    wireCloudStatusAndAutoSave();
+    setupJournalFocusAndPrompts();
+    ensureMobileBottomNav();
+  }
+
+  window.addEventListener('mindgarden:cloud-ready', wireCloudStatusAndAutoSave);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUpgrade1);
+  } else {
+    initUpgrade1();
+  }
+})();
+</script>
 </body>
 </html>
